@@ -1,0 +1,27 @@
+# The classifier extension: Text Embeddings Inference serving the baked
+# prompt-injection model's `/predict`.
+#
+# The spec's `stack.compose`. Stowage adds its front (TLS, the published port,
+# the allowlist of callers). No `build:` and no `ports:` here: the image is
+# pulled by digest and the front publishes the only port.
+
+services:
+  classifier:
+    image: ${STOWAGE_IMAGE_CLASSIFIER}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # The baked model is world-readable and the server writes only under /tmp.
+    user: "1000:1000"
+    # The model plus its runtime working set resides to about 3.2 GiB; the limit
+    # must clear that with headroom or the container OOM-kills during load.
+    mem_limit: 4096M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      # The model loads before the server listens; this grace window covers a
+      # cold load so a starting model never reads as unhealthy.
+      start_period: 90s

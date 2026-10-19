@@ -1,0 +1,76 @@
+{{- /*
+  The Service is named <release>-classifier: the installer prints it as the endpoint
+  (the spec's `endpoint` route, upstream classifier:8000).
+*/ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-classifier
+  labels:
+    {{- include "ext.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: classifier
+  template:
+    metadata:
+      labels:
+        {{- include "ext.labels" . | nindent 8 }}
+        app.kubernetes.io/component: classifier
+    spec:
+      {{- with .Values.stowage.pullSecret }}
+      imagePullSecrets:
+        - name: {{ . }}
+      {{- end }}
+      # The baked model is world-readable and the server writes only under /tmp.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: classifier
+          image: {{ include "ext.image" (dict "root" . "key" "classifier") }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8000
+          # TEI loads the baked model before it listens: the startup probe
+          # holds liveness and readiness off for that load.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-classifier
+  labels:
+    {{- include "ext.labels" . | nindent 4 }}
+spec:
+  type: {{ if .Values.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: classifier
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      {{- with .Values.nodePort }}
+      nodePort: {{ . }}
+      {{- end }}

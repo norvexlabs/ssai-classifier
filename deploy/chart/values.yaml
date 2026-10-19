@@ -1,0 +1,13 @@
+# Install with `ssai-protectai-stow k8s install`: the installer sets the
+# `stowage.*` values naming the release's image by digest and its pull Secret.
+
+replicas: 1
+
+# The Service the gateway calls (http://<release>-classifier.<namespace>.svc:8000).
+# A NodePort also serves it on every node's address, for a gateway outside the
+# cluster; 0 leaves it ClusterIP only.
+nodePort: 0
+
+resources:
+  requests: { cpu: 500m, memory: 3Gi }
+  limits:   { memory: 4Gi }

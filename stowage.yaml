@@ -1,0 +1,60 @@
+# How the classifier extension is packaged, published and installed. `stowage ship`
+# publishes it; its installer (`ssai-protectai-stow`) installs it on Docker or
+# Kubernetes. A gateway's guardrail uses it through the endpoint it prints.
+apiVersion: stowage/v1
+name: ssai-protectai
+
+stowage:
+  requires: ">=0.3 <1"
+
+version:
+  source: { provider: changelog, file: CHANGELOG.md }
+  scheme: { provider: calver, format: YYYY.M.MICRO, month_guard: utc }
+changelog: { provider: keepachangelog, file: CHANGELOG.md }
+channels:
+  stable: { tag: "v{v}", mutable: false, latest: true }
+
+registry:
+  prefix: ghcr.io/norvexlabs
+  pull: { provider: none }                # public packages
+  push: { provider: token, user: norvexlabs, token_env: STOWAGE_PUSH_TOKEN }
+
+signing:
+  provider: cosign-key
+  key: env://STREAMSCOPE_SIGNING_KEY
+  public_keys: [keys/release-2026.pub]
+
+images:
+  classifier: { context: docker, dockerfile: docker/Dockerfile }
+
+stack:
+  compose: deploy/compose.yaml
+
+front:
+  tls_modes: [acme, dns-cloudflare, byo, internal, none]
+  routes:
+    # TEI's /predict, served only to the gateways CLASSIFIER_ALLOW holds.
+    - name: classifier
+      domain_input: CLASSIFIER_DOMAIN
+      upstream: classifier:8000
+      allow_input: CLASSIFIER_ALLOW
+  portal: classifier
+  loopback_ports: { classifier: 8000 }
+
+# The route a gateway is given as its classifier endpoint.
+endpoint: classifier
+
+health:
+  provider: http-status
+  service: classifier
+  port: 8000
+  path: /health
+  expect: 200
+
+inputs:
+  - { key: CLASSIFIER_ALLOW, prompt: "Addresses allowed to classify (the gateways' CIDRs; empty refuses everyone)", optional: true, shapes: [docker] }
+
+shapes:
+  docker: {}
+  kubernetes:
+    chart: deploy/chart
