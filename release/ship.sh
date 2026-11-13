@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Ship the release HEAD names (the top CHANGELOG version) to ghcr.io/norvexlabs on the stable
+# channel, then verify it — with the publisher's credentials streamscopeai ships with:
+#
+#   STOWAGE_PUSH_TOKEN       a GitHub token with write:packages (and delete:packages, for prune)
+#                            of a norvexlabs member: default the `gh` login's token
+#   STREAMSCOPE_SIGNING_KEY  the release-2026 cosign key: default the contents of
+#                            $SIGNING_KEY_FILE (~/.config/streamscope/signing/cosign.key)
+#   COSIGN_PASSWORD          its password: asked on the terminal when unset
+#   STOWAGE_COSIGN           a cosign v3: default the one on PATH when it is v3, else
+#                            ~/.cache/streamscope-stowage/signing/cosign
+#   STOWAGE                  default ~/stowage/bin/stowage, at the version stowage.lock pins
+#
+#   release/ship.sh [--dry-run]     --dry-run: lint and plan only, nothing pushed
+#
+# Nothing is printed of a credential. A release is exactly its commit: the tree must be clean,
+# on main, and the commit pushed to origin.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+STOWAGE="${STOWAGE:-$HOME/stowage/bin/stowage}"
+KEY_FILE="${SIGNING_KEY_FILE:-$HOME/.config/streamscope/signing/cosign.key}"
+DRY=false
+case "${1:-}" in --dry-run) DRY=true ;; "") ;; *) echo "usage: release/ship.sh [--dry-run]" >&2; exit 2 ;; esac
+
+die() { echo "ship: $*" >&2; exit 1; }
+
+[ -x "$STOWAGE" ] || die "no stowage at $STOWAGE (set STOWAGE)"
+cd "$ROOT"
+[ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "HEAD is not main"
+[ -z "$(git status --porcelain)" ] || die "the tree has uncommitted or untracked changes"
+git fetch -q origin main 2>/dev/null || true
+git merge-base --is-ancestor HEAD origin/main 2>/dev/null \
+  || die "HEAD is not on origin/main: push it first (git push)"
+
+"$STOWAGE" -C . lint
+"$STOWAGE" -C . plan --channel stable
+$DRY && exit 0
+
+if [ -z "${STOWAGE_PUSH_TOKEN:-}" ]; then
+  STOWAGE_PUSH_TOKEN="$(gh auth token 2>/dev/null)" || die "no STOWAGE_PUSH_TOKEN and no gh login"
+fi
+if [ -z "${STREAMSCOPE_SIGNING_KEY:-}" ]; then
+  [ -r "$KEY_FILE" ] || die "no STREAMSCOPE_SIGNING_KEY and cannot read $KEY_FILE"
+  STREAMSCOPE_SIGNING_KEY="$(cat "$KEY_FILE")"
+fi
+if [ -z "${COSIGN_PASSWORD:-}" ] && grep -q 'ENCRYPTED' <<<"$STREAMSCOPE_SIGNING_KEY"; then
+  [ -t 0 ] || die "the signing key is encrypted: set COSIGN_PASSWORD or run on a terminal"
+  read -rsp "cosign key password: " COSIGN_PASSWORD; echo
+fi
+if [ -z "${STOWAGE_COSIGN:-}" ]; then
+  if cosign version 2>/dev/null | grep -q 'GitVersion: *v3\.'; then
+    STOWAGE_COSIGN="$(command -v cosign)"
+  elif [ -x "$HOME/.cache/streamscope-stowage/signing/cosign" ]; then
+    STOWAGE_COSIGN="$HOME/.cache/streamscope-stowage/signing/cosign"
+  fi
+fi
+export STOWAGE_PUSH_TOKEN STREAMSCOPE_SIGNING_KEY COSIGN_PASSWORD ${STOWAGE_COSIGN:+STOWAGE_COSIGN}
+# Builds and scans go on disk, never the tmpfs /tmp.
+export TMPDIR="${TMPDIR_SHIP:-$HOME/.cache/stowage-ship}"
+mkdir -p "$TMPDIR"
+
+"$STOWAGE" -C . ship --channel stable
+"$STOWAGE" -C . verify --channel stable
