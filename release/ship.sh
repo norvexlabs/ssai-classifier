@@ -7,8 +7,11 @@
 #   STREAMSCOPE_SIGNING_KEY  the release-2026 cosign key: default the contents of
 #                            $SIGNING_KEY_FILE (~/.config/streamscope/signing/cosign.key)
 #   COSIGN_PASSWORD          its password: default empty, as the key has none
-#   STOWAGE_COSIGN           the cosign to sign with: default the one on PATH, as
-#                            streamscopeai's ship does
+#   STOWAGE_COSIGN           a cosign v3 (Stowage signs OCI referrers, which v2 does not read
+#                            back): default the one on PATH when it is v3
+#
+# Machine-local settings (a STOWAGE_COSIGN of this host's) go in
+# ${XDG_CONFIG_HOME:-~/.config}/streamscope/ship.env, read first when it exists: never in the tree.
 #   STOWAGE                  default ~/stowage/bin/stowage, at the version stowage.lock pins
 #
 #   release/ship.sh [--dry-run]     --dry-run: lint and plan only, nothing pushed
@@ -20,6 +23,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STOWAGE="${STOWAGE:-$HOME/stowage/bin/stowage}"
 KEY_FILE="${SIGNING_KEY_FILE:-$HOME/.config/streamscope/signing/cosign.key}"
+LOCAL_ENV="${XDG_CONFIG_HOME:-$HOME/.config}/streamscope/ship.env"
+# shellcheck disable=SC1090
+[ ! -f "$LOCAL_ENV" ] || . "$LOCAL_ENV"
 DRY=false
 case "${1:-}" in --dry-run) DRY=true ;; "") ;; *) echo "usage: release/ship.sh [--dry-run]" >&2; exit 2 ;; esac
 
@@ -45,8 +51,12 @@ if [ -z "${STREAMSCOPE_SIGNING_KEY:-}" ]; then
   STREAMSCOPE_SIGNING_KEY="$(cat "$KEY_FILE")"
 fi
 COSIGN_PASSWORD="${COSIGN_PASSWORD-}"
-[ -n "${STOWAGE_COSIGN:-}" ] || command -v cosign >/dev/null || die "no cosign on PATH (or STOWAGE_COSIGN)"
-export STOWAGE_PUSH_TOKEN STREAMSCOPE_SIGNING_KEY COSIGN_PASSWORD ${STOWAGE_COSIGN:+STOWAGE_COSIGN}
+if [ -z "${STOWAGE_COSIGN:-}" ]; then
+  cosign version 2>/dev/null | grep -q 'GitVersion: *v3\.' \
+    || die "no cosign v3 on PATH: set STOWAGE_COSIGN (in $LOCAL_ENV)"
+  STOWAGE_COSIGN="$(command -v cosign)"
+fi
+export STOWAGE_PUSH_TOKEN STREAMSCOPE_SIGNING_KEY COSIGN_PASSWORD STOWAGE_COSIGN
 # Builds and scans go on disk, never the tmpfs /tmp.
 export TMPDIR="${TMPDIR_SHIP:-$HOME/.cache/stowage-ship}"
 mkdir -p "$TMPDIR"
