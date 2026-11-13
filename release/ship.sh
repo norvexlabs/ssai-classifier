@@ -6,9 +6,9 @@
 #                            of a norvexlabs member: default the `gh` login's token
 #   STREAMSCOPE_SIGNING_KEY  the release-2026 cosign key: default the contents of
 #                            $SIGNING_KEY_FILE (~/.config/streamscope/signing/cosign.key)
-#   COSIGN_PASSWORD          its password: asked on the terminal when unset
-#   STOWAGE_COSIGN           a cosign v3: default the one on PATH when it is v3, else
-#                            ~/.cache/streamscope-stowage/signing/cosign
+#   COSIGN_PASSWORD          its password: default empty, as the key has none
+#   STOWAGE_COSIGN           the cosign to sign with: default the one on PATH, as
+#                            streamscopeai's ship does
 #   STOWAGE                  default ~/stowage/bin/stowage, at the version stowage.lock pins
 #
 #   release/ship.sh [--dry-run]     --dry-run: lint and plan only, nothing pushed
@@ -44,17 +44,8 @@ if [ -z "${STREAMSCOPE_SIGNING_KEY:-}" ]; then
   [ -r "$KEY_FILE" ] || die "no STREAMSCOPE_SIGNING_KEY and cannot read $KEY_FILE"
   STREAMSCOPE_SIGNING_KEY="$(cat "$KEY_FILE")"
 fi
-if [ -z "${COSIGN_PASSWORD:-}" ] && grep -q 'ENCRYPTED' <<<"$STREAMSCOPE_SIGNING_KEY"; then
-  [ -t 0 ] || die "the signing key is encrypted: set COSIGN_PASSWORD or run on a terminal"
-  read -rsp "cosign key password: " COSIGN_PASSWORD; echo
-fi
-if [ -z "${STOWAGE_COSIGN:-}" ]; then
-  if cosign version 2>/dev/null | grep -q 'GitVersion: *v3\.'; then
-    STOWAGE_COSIGN="$(command -v cosign)"
-  elif [ -x "$HOME/.cache/streamscope-stowage/signing/cosign" ]; then
-    STOWAGE_COSIGN="$HOME/.cache/streamscope-stowage/signing/cosign"
-  fi
-fi
+COSIGN_PASSWORD="${COSIGN_PASSWORD-}"
+[ -n "${STOWAGE_COSIGN:-}" ] || command -v cosign >/dev/null || die "no cosign on PATH (or STOWAGE_COSIGN)"
 export STOWAGE_PUSH_TOKEN STREAMSCOPE_SIGNING_KEY COSIGN_PASSWORD ${STOWAGE_COSIGN:+STOWAGE_COSIGN}
 # Builds and scans go on disk, never the tmpfs /tmp.
 export TMPDIR="${TMPDIR_SHIP:-$HOME/.cache/stowage-ship}"
