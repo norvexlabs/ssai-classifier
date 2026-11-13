@@ -8,8 +8,16 @@
 # non-gated → no HF token at build). Labels: INJECTION / SAFE. Override MODEL_ID /
 # MODEL_REVISION to bake a different classifier (e.g. a multilingual one) — the
 # guardrail's positive-label name is configurable on the consuming side.
-# TEI cpu-1.7, pinned by digest.
-FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.7@sha256:22eac176ead3eb7008c672123b05331347e1a86661a7f27f3f6550dbe31ff96c
+# TEI cpu-1.9.4, pinned by digest.
+FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d
+
+# The base's Debian packages fall behind its security fixes between TEI releases
+# (openssl, brotli, perl…): take them at build, so the audit gate passes on what
+# Debian has fixed. The release records the result by digest.
+RUN set -eu; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get -y upgrade --no-install-recommends; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
 
 # Pinned for reproducible, tamper-evident builds — bump deliberately.
 ARG MODEL_ID=protectai/deberta-v3-base-prompt-injection-v2
@@ -74,6 +82,9 @@ EXPOSE 8000
 # passes of this size, so the default 16384 is wasted pre-allocation.
 # `--max-client-batch-size` stays at TEI's default 32 — the gateway chunks its
 # batches to match, so a larger value would never be exercised.
+# `--auto-truncate false` keeps an input over the model's 512 tokens refused
+# (413), as TEI did before 1.9 made truncation its default: a guardrail scoring
+# only an input's first 512 tokens would pass whatever follows them unread.
 CMD ["--model-id", "/models/classifier", \
      "--port", "8000", "--hostname", "0.0.0.0", \
-     "--max-batch-tokens", "2048"]
+     "--max-batch-tokens", "2048", "--auto-truncate", "false"]

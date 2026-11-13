@@ -31,6 +31,11 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+        # The network settings `k8s install --unsafe-sysctls` sets (empty without it).
+        {{- with .Values.stowage.sysctls }}
+        sysctls:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
       containers:
         - name: classifier
           image: {{ include "ext.image" (dict "root" . "key" "classifier") }}

@@ -5,7 +5,7 @@ apiVersion: stowage/v1
 name: ssai-protectai
 
 stowage:
-  requires: ">=0.3 <1"
+  requires: ">=0.37 <1"
 
 version:
   source: { provider: changelog, file: CHANGELOG.md }
@@ -18,11 +18,18 @@ registry:
   prefix: ghcr.io/norvexlabs
   pull: { provider: none }                # public packages
   push: { provider: token, user: norvexlabs, token_env: STOWAGE_PUSH_TOKEN }
+  # GitHub's registry deletes nothing through the registry API: a pruned release is
+  # removed through its packages API, with the push token (delete:packages).
+  delete: { provider: github }
 
 signing:
   provider: cosign-key
   key: env://STREAMSCOPE_SIGNING_KEY
   public_keys: [keys/release-2026.pub]
+
+# The gate a release passes before a channel points at it: a fixable high or
+# critical finding in an image refuses the ship.
+audit: { fail_on: high, fixable_only: true }
 
 images:
   classifier: { context: docker, dockerfile: docker/Dockerfile }
