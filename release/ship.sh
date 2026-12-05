@@ -33,6 +33,18 @@ die() { echo "ship: $*" >&2; exit 1; }
 
 [ -x "$STOWAGE" ] || die "no stowage at $STOWAGE (set STOWAGE)"
 cd "$ROOT"
+
+# A release ships the default preset: stowage.yaml's build args, presets/horizon-base.env and
+# docker/Dockerfile's ARG defaults name the same model, or nothing ships.
+for k in MODEL_ID MODEL_REVISION MAX_INPUT_TOKENS MAX_BATCH_TOKENS; do
+  want=$(sed -n "s/^$k=//p" presets/horizon-base.env)
+  arg=$(sed -n "s/^      $k: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *\$/\1/p" stowage.yaml)
+  dflt=$(sed -n "s/^ARG $k=//p" docker/Dockerfile)
+  if [ -z "$want" ] || [ "$arg" != "$want" ] || [ "$dflt" != "$want" ]; then
+    die "$k differs: presets/horizon-base.env '$want', stowage.yaml args '$arg', docker/Dockerfile '$dflt'"
+  fi
+done
+
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "HEAD is not main"
 [ -z "$(git status --porcelain)" ] || die "the tree has uncommitted or untracked changes"
 git fetch -q origin main 2>/dev/null || true

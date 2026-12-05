@@ -30,7 +30,9 @@ the front serves it only to the addresses `CLASSIFIER_ALLOW` holds — the gatew
 
 `docker/Dockerfile` pins TEI by digest and the model by revision. `release/ship.sh --dry-run` lints and plans; `release/ship.sh` ships the commit to the stable
 channel and verifies it, with the publisher's credentials streamscopeai ships with (the script
-names each). A release ships the default preset: the Dockerfile's `ARG` defaults.
+names each). A release ships the default preset alone: `stowage.yaml` names its model as the image's build
+args (`images.classifier.args`), equal to `presets/horizon-base.env` and the Dockerfile's `ARG`
+defaults, which `release/ship.sh` checks before anything else.
 
 ### Detector presets
 

@@ -35,7 +35,18 @@ signing:
 audit: { fail_on: high, fixable_only: true }
 
 images:
-  classifier: { context: docker, dockerfile: docker/Dockerfile }
+  # The shipped image is the default detector preset, its model named here as build args (they
+  # enter the image's inputs digest): keep them equal to presets/horizon-base.env and
+  # docker/Dockerfile's ARG defaults; release/ship.sh refuses a difference. Another preset is a
+  # local build only (release/build-preset.sh).
+  classifier:
+    context: docker
+    dockerfile: docker/Dockerfile
+    args:
+      MODEL_ID: Horizon-Labs/prompt-injection-guard-base
+      MODEL_REVISION: d5d8ba88141092774af5f18d645a07ffb4585bfa
+      MAX_INPUT_TOKENS: "2048"
+      MAX_BATCH_TOKENS: "2048"
 
 stack:
   compose: deploy/compose.yaml

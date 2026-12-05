@@ -6,7 +6,7 @@
 #
 # It reads the preset's MODEL_ID, MODEL_REVISION, MAX_INPUT_TOKENS and MAX_BATCH_TOKENS and passes
 # them to docker/Dockerfile as build args. Nothing is pushed: a release ships what
-# docker/Dockerfile's ARG defaults name (the default preset) through release/ship.sh.
+# stowage.yaml's images.classifier.args name (the default preset) through release/ship.sh.
 # Extra `docker build` options go in BUILD_OPTS (e.g. BUILD_OPTS=--no-cache).
 set -euo pipefail
 

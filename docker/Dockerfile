@@ -8,8 +8,9 @@
 # MODEL_REVISION and MAX_INPUT_TOKENS, and `release/build-preset.sh <id>` builds
 # with them. The ARG defaults below are the default preset's (presets/horizon-base.env:
 # Horizon-Labs prompt-injection-guard-base, Apache-2.0, non-gated → no HF token at
-# build; labels INJECTION / SAFE), so a plain `docker build` builds it: keep the
-# two in step. The guardrail's positive-label name is configurable on the
+# build; labels INJECTION / SAFE), so a plain `docker build` builds it: keep them
+# equal to that file and to stowage.yaml's images.classifier.args, which a release
+# builds with (release/ship.sh refuses a difference). The guardrail's positive-label name is configurable on the
 # consuming side; every preset names it INJECTION.
 # TEI cpu-1.9.4, pinned by digest.
 FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d
