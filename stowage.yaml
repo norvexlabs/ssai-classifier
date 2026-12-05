@@ -1,8 +1,8 @@
 # How the classifier extension is packaged, published and installed. `stowage ship`
-# publishes it; its installer (`ssai-protectai-stow`) installs it on Docker or
+# publishes it; its installer (`ssai-classifier-stow`) installs it on Docker or
 # Kubernetes. A gateway's guardrail uses it through the endpoint it prints.
 apiVersion: stowage/v1
-name: ssai-protectai
+name: ssai-classifier
 
 stowage:
   requires: ">=0.37 <1"

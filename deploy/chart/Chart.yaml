@@ -1,6 +1,6 @@
 apiVersion: v2
-name: ssai-protectai
-description: The ssai-protectai extension. Install it with ssai-protectai-stow k8s install.
+name: ssai-classifier
+description: The ssai-classifier extension. Install it with ssai-classifier-stow k8s install.
 type: application
 version: 0.1.0
 kubeVersion: ">=1.27.0-0"

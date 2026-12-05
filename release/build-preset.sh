@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the classifier image for one detector preset (presets/<preset>.env), locally:
 #
-#   release/build-preset.sh <preset> [tag]      tag: default ssai-protectai:<preset>
+#   release/build-preset.sh <preset> [tag]      tag: default ssai-classifier:<preset>
 #   release/build-preset.sh --list
 #
 # It reads the preset's MODEL_ID, MODEL_REVISION, MAX_INPUT_TOKENS and MAX_BATCH_TOKENS and passes
@@ -18,7 +18,7 @@ case "${1:-}" in
   --list) for f in "$ROOT"/presets/*.env; do basename "$f" .env; done; exit 0 ;;
 esac
 preset=$1
-tag=${2:-ssai-protectai:$preset}
+tag=${2:-ssai-classifier:$preset}
 case $preset in *[!a-z0-9-]*) die "a preset id is lowercase letters, digits and dashes: $preset" ;; esac
 file="$ROOT/presets/$preset.env"
 [ -f "$file" ] || die "no preset $preset (release/build-preset.sh --list)"

@@ -6,6 +6,8 @@ This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 ## [Unreleased]
 
 ### Changed
+- Renamed ssai-classifier (was ssai-protectai), as it serves several detector models: the
+  images, the installer (`ssai-classifier-stow`) and the Helm chart carry the new name.
 - The classifier is now Horizon-Labs prompt-injection-guard-base (multilingual, Apache-2.0), in place
   of ProtectAI deberta-v3-base-prompt-injection-v2: fewer false alarms on benign text that reads
   like an instruction (NotInject accuracy 0.97, was 0.57) and more injections caught (deepset test

@@ -1,4 +1,4 @@
-# ssai-protectai
+# ssai-classifier
 
 A Streamscope extension: Hugging Face Text Embeddings Inference serving a prompt-injection
 classifier on `/predict`, the backend of the gateway's prompt-injection guardrail. The model is
@@ -14,8 +14,8 @@ longer input is refused (HTTP 422), never scored on its first tokens only.
 ## Install
 
 ```bash
-docker run --rm <registry>/ssai-protectai-installer:latest > ssai-protectai.sh
-sh ssai-protectai.sh             # Docker; or: sh ssai-protectai.sh k8s install
+docker run --rm <registry>/ssai-classifier-installer:latest > ssai-classifier.sh
+sh ssai-classifier.sh             # Docker; or: sh ssai-classifier.sh k8s install
 ```
 
 The installer ends by printing the endpoint. Give it to the gateway's install:
@@ -39,7 +39,7 @@ rewrites its `config.json` to `MAX_INPUT_TOKENS`, which keeps it to ~2 GB of RAM
 
 ```bash
 release/build-preset.sh --list
-release/build-preset.sh horizon-base                 # tags ssai-protectai:horizon-base
+release/build-preset.sh horizon-base                 # tags ssai-classifier:horizon-base
 release/build-preset.sh protectai-v2 my/classifier:pa
 ```
 
@@ -70,7 +70,7 @@ reports the server's peak RSS. The sets are fetched once from the Hugging Face d
 
 ```bash
 release/build-preset.sh horizon-base
-docker run -d --name cls --memory 4g --cpus 2 -p 127.0.0.1:18000:8000 ssai-protectai:horizon-base
+docker run -d --name cls --memory 4g --cpus 2 -p 127.0.0.1:18000:8000 ssai-classifier:horizon-base
 eval/gate.sh horizon-base http://127.0.0.1:18000 cls
 docker rm -f cls
 ```

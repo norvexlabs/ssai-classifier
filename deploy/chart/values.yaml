@@ -1,4 +1,4 @@
-# Install with `ssai-protectai-stow k8s install`: the installer sets the
+# Install with `ssai-classifier-stow k8s install`: the installer sets the
 # `stowage.*` values naming the release's image by digest and its pull Secret.
 
 replicas: 1

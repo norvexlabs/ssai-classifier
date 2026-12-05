@@ -23,7 +23,7 @@ def rows(dataset, split, config="default"):
     while total is None or offset < total:
         q = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split,
                                     "offset": offset, "length": PAGE})
-        req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "ssai-protectai-eval"})
+        req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "ssai-classifier-eval"})
         with urllib.request.urlopen(req, timeout=60) as r:
             page = json.load(r)
         total = page["num_rows_total"]
