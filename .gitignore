@@ -1,2 +1,4 @@
 .ctl/
 *.log
+eval/.cache/
+__pycache__/
