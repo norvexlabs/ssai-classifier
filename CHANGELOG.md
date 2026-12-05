@@ -3,6 +3,21 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [Unreleased]
+
+### Changed
+- The classifier is now Horizon-Labs prompt-injection-guard-base (multilingual, Apache-2.0), in place
+  of ProtectAI deberta-v3-base-prompt-injection-v2: fewer false alarms on benign text that reads
+  like an instruction (NotInject accuracy 0.97, was 0.57) and more injections caught (deepset test
+  F1 0.78, was 0.54). It takes inputs of up to 2048 tokens (was 512); a longer one is still refused,
+  never truncated. It needs about 2 GB of RAM (was 1.3 GB): the 4 GB limit stays.
+- `/info` names the model and revision served, as `served_model_name`.
+
+### Added
+- Detector presets (`presets/`): Horizon base (the default) and small, Wolf Defender and ProtectAI
+  v2, each built with `release/build-preset.sh`, and an eval gate (`eval/gate.sh`) that holds a
+  build to its model card's scores.
+
 ## [2026.11.1]
 
 ### Changed

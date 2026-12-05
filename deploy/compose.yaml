@@ -14,8 +14,9 @@ services:
     cap_drop: [ALL]
     # The baked model is world-readable and the server writes only under /tmp.
     user: "1000:1000"
-    # The model plus its runtime working set resides to about 3.2 GiB; the limit
-    # must clear that with headroom or the container OOM-kills during load.
+    # The default detector preset (horizon-base) peaks at about 2.0 GiB resident
+    # (protectai-v2 about 1.2 GiB); the limit must clear that with headroom or
+    # the container OOM-kills during load or a burst of batches.
     mem_limit: 4096M
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
