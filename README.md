@@ -4,8 +4,7 @@ A Streamscope extension: Hugging Face Text Embeddings Inference serving a prompt
 classifier on `/predict`, the backend of the gateway's prompt-injection guardrail. The models are
 baked into the image, so it runs with no network. The install chooses which one it serves
 (`CLASSIFIER_MODEL`, below); by default Horizon-Labs `prompt-injection-guard-base` (labels
-`INJECTION` / `SAFE`, multilingual, inputs of up to 2048 tokens). Size the host for it: about
-1 vCPU and 4 GB of RAM.
+`INJECTION` / `SAFE`, multilingual, inputs of up to 2048 tokens). Size the host for it: 2 vCPUs and 4 GB of RAM (§ Install).
 
 `/info` names what is served: `served_model_name` is `<model>@<revision>`, `max_input_length` the
 longest input accepted (the gateway sizes its windows from it) and `auto_truncate` is `false`: a
@@ -13,18 +12,91 @@ longer input is refused (HTTP 422), never scored on its first tokens only.
 
 ## Install
 
+The classifier is installed with its own installer, as the gateway is, and the gateway is then
+given the endpoint the installer prints. It runs on a linux/amd64 host with Docker; size that host
+for it: **2 vCPUs and 4 GB of RAM** (the model reads about one token per millisecond on two cores,
+and the gateway sizes its requests to its detector timeout from that — fewer cores, slower answers;
+more cores, a faster one). The models are in the image: the host needs the registry, nothing else.
+
 ```bash
-docker run --rm <registry>/ssai-classifier-installer:latest > ssai-classifier.sh
-sh ssai-classifier.sh             # Docker; or: sh ssai-classifier.sh k8s install
+docker run --rm ghcr.io/norvexlabs/ssai-classifier-installer:latest > ssai-classifier.sh
+sh ssai-classifier.sh             # Docker: the form asks the TLS mode, the domain, the model, the allow list
+./ssai-classifier/ssai-classifier-stow status      # afterwards; also upgrade, rollback, logs classifier
 ```
 
-The classifier runs on linux/amd64 hosts: a Docker install takes one. On another machine (an arm64
-laptop driving a cluster) `docker run` takes that machine's own build of the installer, which runs
-`k8s install` and the other `k8s` verbs, `describe`, `script` and `mirror`, and refuses the rest.
+The installer ends by printing `endpoint  https://<domain>`. That URL is what the gateway is given.
 
-The installer ends by printing the endpoint. Give it to the gateway's install:
-`--set CLASSIFIER_URL=<endpoint>` (or set it later in the console, Settings → Guardrail). On Docker
-the front serves it only to the addresses `CLASSIFIER_ALLOW` holds — the gateways' CIDRs.
+**The gateway reaches the classifier only through a domain.** An install with no TLS (loopback mode)
+serves `http://127.0.0.1:8000`, which only this host's own processes reach — not the gateway's
+containers, which have their own network. So install with a TLS mode and a domain, whichever host
+it runs on:
+
+| `--tls` | Certificate | When |
+|---|---|---|
+| `acme` | Let's Encrypt (HTTP challenge: the domain resolves publicly to the host, port 80 reachable) | a host with a public address |
+| `dns-cloudflare` | Let's Encrypt over DNS (a Cloudflare API token) | a private host in a public DNS zone |
+| `byo` | yours (`--cert FILE --key FILE [--ca FILE]`) | an internal PKI |
+| `internal` | the front's own local CA (ECDSA P-384) | a lab, or no PKI: the gateway must trust that CA |
+
+The front serves the classifier only to the addresses `CLASSIFIER_ALLOW` holds (CIDRs, comma
+separated; empty refuses everyone): the addresses the gateway's connections come from.
+
+### On the gateway's Docker host
+
+The classifier and the gateway share the host, each its own install. Pick a domain that resolves,
+from inside the gateway's containers, to this host's address (a DNS record, or the gateway's
+`/etc/hosts`-style host entries), and allow the Docker networks the gateway's containers run on:
+
+```bash
+sh ssai-classifier.sh --tls internal --domains classifier=classifier.corp.lan \
+   --set CLASSIFIER_ALLOW=172.16.0.0/12 --set CLASSIFIER_MODEL=horizon-base
+```
+
+Size the host for both: the classifier's 2 vCPUs and 4 GB come on top of the gateway's.
+
+### On a dedicated VM
+
+A VM of its own keeps the classifier's CPU off the gateway's: any linux/amd64 VM with Docker
+(2 vCPUs, 4 GB of RAM, 10 GB of free disk for the image and its upgrades). Give it a domain that resolves to its address
+for the gateways, open TCP 443 to them (and 80 for `acme`), and allow their egress addresses:
+
+```bash
+# on the VM
+docker run --rm ghcr.io/norvexlabs/ssai-classifier-installer:latest > ssai-classifier.sh
+sh ssai-classifier.sh --tls acme --domains classifier=classifier.example.com \
+   --set CLASSIFIER_ALLOW=203.0.113.10/32,203.0.113.11/32
+```
+
+With several gateways (a Docker install and a Kubernetes one, say), list each one's egress address.
+The classifier has no VM appliance of its own (the gateway's `vm create`): it is a Docker install
+on a VM you run.
+
+### On Kubernetes
+
+```bash
+sh ssai-classifier.sh k8s install --namespace guardrail --set CLASSIFIER_MODEL=horizon-base
+```
+
+It prints `http://<release>-classifier.<namespace>.svc:8000`: a gateway in the same cluster is given
+that (with `networkPolicy.enabled`, list port 8000 in the gateway's `networkPolicy.extraEgress`).
+The chart requests 4 GiB of memory. On another machine than amd64 (an arm64 laptop driving a
+cluster) `docker run` takes that machine's own build of the installer, which runs `k8s install` and
+the other `k8s` verbs, `describe`, `script` and `mirror`, and refuses the rest.
+
+### Connecting the gateway
+
+1. **Trust its certificate** — only for `internal` or a private `byo` CA. Read the `internal`
+   front's root on the classifier's host:
+   `./ssai-classifier/ssai-classifier-stow exec stowage-front -- cat /data/caddy/pki/authorities/local/root.crt`,
+   and import it in the gateway's console, Settings → System → *Trusted CAs* (a running gateway
+   uses it after a restart: `ssai-stow restart proxy`).
+2. **List a private endpoint** — a domain resolving to a private address (the same host, a VM on
+   your network, a cluster service) goes on the gateway's `extensions` egress list (Settings →
+   Egress). A public one needs nothing.
+3. **Set it** — an organisation administrator enters the endpoint under Settings → Guardrail (or the
+   gateway's install takes `--set CLASSIFIER_URL=<endpoint>`) and presses **Test Classifier**: it
+   shows the model served, its labels, how the gateway will cut text for it, and the score of a
+   harmless and an injection sample.
 
 ### Choosing a model
 
