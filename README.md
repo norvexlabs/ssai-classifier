@@ -18,6 +18,10 @@ docker run --rm <registry>/ssai-classifier-installer:latest > ssai-classifier.sh
 sh ssai-classifier.sh             # Docker; or: sh ssai-classifier.sh k8s install
 ```
 
+The classifier runs on linux/amd64 hosts: a Docker install takes one. On another machine (an arm64
+laptop driving a cluster) `docker run` takes that machine's own build of the installer, which runs
+`k8s install` and the other `k8s` verbs, `describe`, `script` and `mirror`, and refuses the rest.
+
 The installer ends by printing the endpoint. Give it to the gateway's install:
 `--set CLASSIFIER_URL=<endpoint>` (or set it later in the console, Settings → Guardrail). On Docker
 the front serves it only to the addresses `CLASSIFIER_ALLOW` holds — the gateways' CIDRs.

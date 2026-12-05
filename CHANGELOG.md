@@ -14,11 +14,26 @@ This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
   F1 0.78, was 0.54). It takes inputs of up to 2048 tokens (was 512); a longer one is still refused,
   never truncated. It needs about 2 GB of RAM (was 1.3 GB): the 4 GB limit stays.
 - `/info` names the model and revision served, as `served_model_name`.
+- Built with Stowage 0.58.0 (was 0.37.0); the installer and its front move with it:
+  - the installer image holds an `ssai-classifier-stow` per platform: an arm64 machine runs its
+    own for `k8s install` and the other `k8s` verbs; a Docker install still takes a linux/amd64
+    host;
+  - the front also offers the P-384 key exchange (`secp384r1`), and a new install in the
+    `internal` TLS mode gets a P-384 local CA named for itself alone;
+  - `--acme-ca` / `--acme-ca-root` take another ACME CA than Let's Encrypt,
+    `--registry-login-file` gives an install its own registry login, and `status --json --values`
+    gives the values an install records.
 
 ### Added
 - Detector presets (`presets/`): Horizon base (the default) and small, Wolf Defender and ProtectAI
   v2, each built with `release/build-preset.sh`, and an eval gate (`eval/gate.sh`) that holds a
   build to its model card's scores.
+
+### Security
+- Releases are verified against a second, ECDSA P-384 signing key as well as the current one:
+  this release is still signed with the current key. A later release will be signed with the new
+  key only, and an install must upgrade through this release (or a later one listing both keys) to
+  accept it.
 
 ## [2026.11.1]
 
