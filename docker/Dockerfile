@@ -214,8 +214,8 @@ ENV HF_HUB_OFFLINE=1 \
 #       MAX_BATCH_TOKENS: TEI queues a submitted batch into forward passes of up
 #         to this many tokens; its default 16384 is wasted pre-allocation (and
 #         RAM) when every window is at most MAX_INPUT_TOKENS.
-#   AUTO_TRUNCATE=false keeps an input over MAX_INPUT_TOKENS refused (HTTP 413 or
-#     422), as TEI did before 1.9 made truncation its default: a guardrail scoring
+#   AUTO_TRUNCATE=false keeps an input over MAX_INPUT_TOKENS refused (HTTP 422,
+#     measured on 1.9.4), as TEI did before 1.9 made truncation its default: a guardrail scoring
 #     only an input's first tokens would pass whatever follows them unread. The
 #     gateway also asks for that on every request.
 #   TOKENIZATION_WORKERS=2: TEI starts one tokenizer per CPU core by default,
