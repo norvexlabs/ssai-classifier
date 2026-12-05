@@ -25,9 +25,14 @@ This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
     gives the values an install records.
 
 ### Added
-- Detector presets (`presets/`): Horizon base (the default) and small, Wolf Defender and ProtectAI
-  v2, each built with `release/build-preset.sh`, and an eval gate (`eval/gate.sh`) that holds a
-  build to its model card's scores.
+- Choose the detector model at install: the `CLASSIFIER_MODEL` input (Docker and Kubernetes) takes
+  `horizon-base` (the default), `horizon-small` or `protectai-v2`, all three baked into the one
+  image, so the choice needs no other image and no network. An install that names another model
+  does not start, and says which it holds. On Kubernetes the chart reads it from the release's
+  Secret. README, "Choosing a model", gives each one's RAM and measured scores.
+- Detector presets (`docker/presets/`): Horizon base and small and ProtectAI v2, shipped, and Wolf
+  Defender, a local build only (`release/build-preset.sh wolf-defender`); an eval gate
+  (`eval/gate.sh`) holds each to its model card's scores.
 
 ### Security
 - Releases are verified against a second, ECDSA P-384 signing key as well as the current one:

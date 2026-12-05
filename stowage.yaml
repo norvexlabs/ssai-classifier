@@ -35,18 +35,16 @@ signing:
 audit: { fail_on: high, fixable_only: true }
 
 images:
-  # The shipped image is the default detector preset, its model named here as build args (they
-  # enter the image's inputs digest): keep them equal to presets/horizon-base.env and
-  # docker/Dockerfile's ARG defaults; release/ship.sh refuses a difference. Another preset is a
-  # local build only (release/build-preset.sh).
+  # The shipped image bakes every shipped detector preset (docker/presets/<id>.env) and serves the
+  # one the CLASSIFIER_MODEL input names, DEFAULT_MODEL without it. The build args (they enter the
+  # image's inputs digest) must be docker/Dockerfile's ARG defaults; release/ship.sh refuses a
+  # difference. wolf-defender is a local build only (release/build-preset.sh).
   classifier:
     context: docker
     dockerfile: docker/Dockerfile
     args:
-      MODEL_ID: Horizon-Labs/prompt-injection-guard-base
-      MODEL_REVISION: d5d8ba88141092774af5f18d645a07ffb4585bfa
-      MAX_INPUT_TOKENS: "2048"
-      MAX_BATCH_TOKENS: "2048"
+      PRESETS: "horizon-base horizon-small protectai-v2"
+      DEFAULT_MODEL: horizon-base
 
 stack:
   compose: deploy/compose.yaml
@@ -73,6 +71,12 @@ health:
   expect: 200
 
 inputs:
+  # The detector model served, one of those the image bakes (README, "Choosing a model"). The
+  # container refuses to start on another name.
+  - key: CLASSIFIER_MODEL
+    prompt: "Detector model: horizon-base (multilingual, 2048 tokens, ~2.3 GB RAM), horizon-small (multilingual, 2048 tokens, ~1.2 GB) or protectai-v2 (English, 512 tokens, ~1.3 GB)"
+    default: horizon-base
+    shapes: [docker, kubernetes]
   - { key: CLASSIFIER_ALLOW, prompt: "Addresses allowed to classify (the gateways' CIDRs; empty refuses everyone)", optional: true, shapes: [docker] }
 
 shapes:

@@ -34,16 +34,22 @@ die() { echo "ship: $*" >&2; exit 1; }
 [ -x "$STOWAGE" ] || die "no stowage at $STOWAGE (set STOWAGE)"
 cd "$ROOT"
 
-# A release ships the default preset: stowage.yaml's build args, presets/horizon-base.env and
-# docker/Dockerfile's ARG defaults name the same model, or nothing ships.
-for k in MODEL_ID MODEL_REVISION MAX_INPUT_TOKENS MAX_BATCH_TOKENS; do
-  want=$(sed -n "s/^$k=//p" presets/horizon-base.env)
+# A release ships the presets stowage.yaml's build args name (images.classifier.args: PRESETS and
+# DEFAULT_MODEL). They must be docker/Dockerfile's ARG defaults, so a plain `docker build` is the
+# release's image, and each must be a preset file of docker/presets, or nothing ships.
+for k in PRESETS DEFAULT_MODEL; do
   arg=$(sed -n "s/^      $k: *\"\{0,1\}\([^\"]*\)\"\{0,1\} *\$/\1/p" stowage.yaml)
-  dflt=$(sed -n "s/^ARG $k=//p" docker/Dockerfile)
-  if [ -z "$want" ] || [ "$arg" != "$want" ] || [ "$dflt" != "$want" ]; then
-    die "$k differs: presets/horizon-base.env '$want', stowage.yaml args '$arg', docker/Dockerfile '$dflt'"
+  dflt=$(sed -n "s/^ARG $k=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" docker/Dockerfile)
+  if [ -z "$arg" ] || [ "$arg" != "$dflt" ]; then
+    die "$k differs: stowage.yaml args '$arg', docker/Dockerfile ARG default '$dflt'"
   fi
 done
+presets=$(sed -n 's/^ARG PRESETS="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' docker/Dockerfile)
+default=$(sed -n 's/^ARG DEFAULT_MODEL=//p' docker/Dockerfile)
+for p in $presets; do
+  [ -f "docker/presets/$p.env" ] || die "PRESETS names $p, and there is no docker/presets/$p.env"
+done
+case " $presets " in *" $default "*) ;; *) die "DEFAULT_MODEL $default is not one of PRESETS ($presets)" ;; esac
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "HEAD is not main"
 [ -z "$(git status --porcelain)" ] || die "the tree has uncommitted or untracked changes"

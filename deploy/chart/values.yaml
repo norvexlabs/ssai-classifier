@@ -8,9 +8,9 @@ replicas: 1
 # cluster; 0 leaves it ClusterIP only.
 nodePort: 0
 
-# Sized for the default detector preset, horizon-base: it peaks at ~2.0 GiB resident. A
-# protectai-v2 build peaks at ~1.2 GiB (memory 2Gi / limit 3Gi); each preset's
-# presets/<id>.env names its MEMORY_REQUEST / MEMORY_LIMIT.
+# Sized for the largest model, the default horizon-base (the CLASSIFIER_MODEL input): it peaks at
+# ~2.3 GiB resident. horizon-small and protectai-v2 peak at ~1.3 GiB (memory 2Gi / limit 3Gi);
+# docker/presets/<id>.env names each one's MEMORY_REQUEST / MEMORY_LIMIT.
 resources:
   requests: { cpu: 500m, memory: 3Gi }
   limits:   { memory: 4Gi }

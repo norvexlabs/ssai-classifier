@@ -43,6 +43,16 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          # The detector model served: the CLASSIFIER_MODEL input, from the Secret the installer
+          # writes (`<release>-stowage`); the image's default (horizon-base) when it holds none. The
+          # container refuses to start on a name it does not bake.
+          env:
+            - name: CLASSIFIER_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ext.secretName" . }}
+                  key: CLASSIFIER_MODEL
+                  optional: true
           ports:
             - name: http
               containerPort: 8000

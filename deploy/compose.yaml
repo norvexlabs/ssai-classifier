@@ -14,9 +14,14 @@ services:
     cap_drop: [ALL]
     # The baked model is world-readable and the server writes only under /tmp.
     user: "1000:1000"
-    # The default detector preset (horizon-base) peaks at about 2.0 GiB resident
-    # (protectai-v2 about 1.2 GiB); the limit must clear that with headroom or
-    # the container OOM-kills during load or a burst of batches.
+    # The detector model served, one of the presets the image bakes (the installer's input); the
+    # container refuses to start on another name.
+    environment:
+      CLASSIFIER_MODEL: ${CLASSIFIER_MODEL:-horizon-base}
+    # Sized for the largest model, the default horizon-base: it peaks at about
+    # 2.3 GiB resident (horizon-small and protectai-v2 about 1.3 GiB, which a
+    # 3072M limit holds); the limit must clear that with headroom or the
+    # container OOM-kills during load or a burst of batches.
     mem_limit: 4096M
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
