@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [2026.12.2]
+
+### Changed
+- Built with Stowage 0.58.2 (was 0.58.0): its own release checksums are signed with an ECDSA P-384
+  key and SHA-384. Installs and upgrades are unchanged.
+
 ## [2026.12.1]
 
 ### Changed
