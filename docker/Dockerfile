@@ -184,8 +184,12 @@ FROM ${TEI_IMAGE}
 
 # The base's packages fall behind their security fixes between TEI releases
 # (openssl, brotli, perl…): take them at build, so the audit gate passes on what
-# the distribution has fixed. The release records the result by digest.
+# the distribution has fixed. The release records the result by digest, and an
+# unchanged Dockerfile reuses the published image: move PACKAGES_AS_OF to take the
+# distribution's newer fixes (it is part of the RUN, so the layer cache misses too).
+ARG PACKAGES_AS_OF=2026-12-11
 RUN set -eu; \
+    echo "packages as of ${PACKAGES_AS_OF}"; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get -y upgrade --no-install-recommends; \
     apt-get clean; rm -rf /var/lib/apt/lists/*

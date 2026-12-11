@@ -7,6 +7,8 @@ This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
 ### Changed
 - Built with Stowage 0.64.0 (was 0.58.2); the installer moves with it.
+- The classifier image takes the distribution's current security fixes (glibc, curl, OpenSSL,
+  Kerberos, libxml2, util-linux, Perl).
 - **BREAKING:** this release is signed with the P-384 release key `keys/release-2027-p384.pub`
   alone; installs no longer trust `release-2026`. An install on 2026.12.1 or later (which trusts
   both keys) upgrades as usual; an earlier one upgrades to 2026.12.2 first.
