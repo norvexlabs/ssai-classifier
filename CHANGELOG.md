@@ -3,6 +3,14 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [2026.12.3]
+
+### Changed
+- Built with Stowage 0.64.0 (was 0.58.2); the installer moves with it.
+- **BREAKING:** this release is signed with the P-384 release key `keys/release-2027-p384.pub`
+  alone; installs no longer trust `release-2026`. An install on 2026.12.1 or later (which trusts
+  both keys) upgrades as usual; an earlier one upgrades to 2026.12.2 first.
+
 ## [2026.12.2]
 
 ### Changed

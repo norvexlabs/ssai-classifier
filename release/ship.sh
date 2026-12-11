@@ -4,8 +4,8 @@
 #
 #   STOWAGE_PUSH_TOKEN       a GitHub token with write:packages (and delete:packages, for prune)
 #                            of a norvexlabs member: default the `gh` login's token
-#   STREAMSCOPE_SIGNING_KEY  the release-2026 cosign key: default the contents of
-#                            $SIGNING_KEY_FILE (~/.config/streamscope/signing/cosign.key)
+#   STREAMSCOPE_SIGNING_KEY  the release-2027-p384 cosign key: default the contents of
+#                            $SIGNING_KEY_FILE (~/.config/streamscope/signing/release-2027-p384.key)
 #   COSIGN_PASSWORD          its password: default empty, as the key has none
 #   STOWAGE_COSIGN           a cosign v3 (Stowage signs OCI referrers, which v2 does not read
 #                            back): default the one on PATH when it is v3
@@ -22,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STOWAGE="${STOWAGE:-$HOME/stowage/bin/stowage}"
-KEY_FILE="${SIGNING_KEY_FILE:-$HOME/.config/streamscope/signing/cosign.key}"
+KEY_FILE="${SIGNING_KEY_FILE:-$HOME/.config/streamscope/signing/release-2027-p384.key}"
 LOCAL_ENV="${XDG_CONFIG_HOME:-$HOME/.config}/streamscope/ship.env"
 # shellcheck disable=SC1090
 [ ! -f "$LOCAL_ENV" ] || . "$LOCAL_ENV"
