@@ -3,6 +3,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [2026.12.4]
+
+### Changed
+- Text Embeddings Inference 1.10.1 (was 1.9.4). It corrects DeBERTa scores in batches with padding,
+  which the `protectai-v2` preset uses. It also no longer stops when its queue is full. Every shipped
+  preset keeps its model card's scores and its memory, and an input over the preset's limit is
+  still refused, never cut.
+- The classifier image takes the distribution's current security fixes, among them `login` and
+  `passwd` (CVE-2026-150246).
+- Built with Stowage 0.73.0 (was 0.64.0). `ssai-classifier.sh` refuses to run when a newer release
+  exists, and prints the command that fetches the current installer. `audit` lists each
+  artifact's advisories in a table. The front carries BusyBox 1.37.0-r34 (CVE-2026-38753,
+  CVE-2026-38754).
+
 ## [2026.12.3]
 
 ### Changed

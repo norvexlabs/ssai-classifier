@@ -20,7 +20,7 @@
 # its repo has no root onnx/model.onnx, so TEI cannot serve it through the ONNX
 # backend the shipped presets are measured on.
 #
-# CPU or GPU. TEI_IMAGE is the server the image runs: TEI 1.9.4 for CPU by
+# CPU or GPU. TEI_IMAGE is the server the image runs: TEI 1.10.1 for CPU by
 # default (what a release ships), or one of TEI's CUDA builds of the same
 # release, one per GPU generation, pinned by digest below and chosen with
 # `release/build-preset.sh --gpu <arch>` (not shipped, not tested here). The
@@ -28,18 +28,18 @@
 # GPU), then copied in. The CPU server reads a model's ONNX export; the CUDA
 # server reads its safetensors weights, so WEIGHTS says which the bake keeps
 # (onnx | safetensors).
-#   cpu      ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d
-#   turing   ghcr.io/huggingface/text-embeddings-inference:turing-1.9.4@sha256:f78d17832f00f59f7d52e4b3b8495264257de3c18b773357a00ee341b2af852d
-#   ampere   ghcr.io/huggingface/text-embeddings-inference:1.9.4@sha256:02864b69c15e4f247b8306b0be8801d6800fed97702185fb19d98170e956fab1
-#   a10      ghcr.io/huggingface/text-embeddings-inference:86-1.9.4@sha256:bee0bdb887096229add91b6fdfcf95258c12eb9180e90dc86f3b4b25b86fc613
-#   ada      ghcr.io/huggingface/text-embeddings-inference:89-1.9.4@sha256:1a284d9ca1adcc20b78c261d4d052c06057f0a3cb49a15c5d2c00930f710fce2
-#   hopper   ghcr.io/huggingface/text-embeddings-inference:hopper-1.9.4@sha256:b1f4a9555fd393ff2ec59e89cdcb69476f723c80b773760fae15c99ed211db30
-ARG TEI_IMAGE=ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d
+#   cpu      ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+#   turing   ghcr.io/huggingface/text-embeddings-inference:turing-1.10.1@sha256:da7cd8662ddae9c41ee65f299e043cb808df1874d9f8ffc583444b236911f687
+#   ampere   ghcr.io/huggingface/text-embeddings-inference:1.10.1@sha256:67706e8d2162821a8afa0daf33f4118bb0279e61e3650d3d296e5fe71775264c
+#   a10      ghcr.io/huggingface/text-embeddings-inference:86-1.10.1@sha256:097109eeac801e1ddc330d555261715a504517b2b8a9f3c7e30c0a5262d0c0c6
+#   ada      ghcr.io/huggingface/text-embeddings-inference:89-1.10.1@sha256:03ac3b0267c70c205532c74123a2b5c88c2c5560807884f4642e5b433bf4147a
+#   hopper   ghcr.io/huggingface/text-embeddings-inference:hopper-1.10.1@sha256:fdce4cf43d04c91722dd59cd71f90ee373e4cffcd5c51a92d3ccb16a16ee1457
+ARG TEI_IMAGE=ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
 ARG WEIGHTS=onnx
 ARG PRESETS="horizon-base horizon-small protectai-v2"
 ARG DEFAULT_MODEL=horizon-base
 
-FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d AS model
+FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f AS model
 
 # Pinned for reproducible, tamper-evident builds — bump deliberately (in the
 # preset's file). MAX_INPUT_TOKENS is the longest input the server accepts: /info
@@ -187,7 +187,7 @@ FROM ${TEI_IMAGE}
 # the distribution has fixed. The release records the result by digest, and an
 # unchanged Dockerfile reuses the published image: move PACKAGES_AS_OF to take the
 # distribution's newer fixes (it is part of the RUN, so the layer cache misses too).
-ARG PACKAGES_AS_OF=2026-12-11
+ARG PACKAGES_AS_OF=2026-12-17
 RUN set -eu; \
     echo "packages as of ${PACKAGES_AS_OF}"; \
     apt-get update; \
@@ -219,7 +219,7 @@ ENV HF_HUB_OFFLINE=1 \
 #         to this many tokens; its default 16384 is wasted pre-allocation (and
 #         RAM) when every window is at most MAX_INPUT_TOKENS.
 #   AUTO_TRUNCATE=false keeps an input over MAX_INPUT_TOKENS refused (HTTP 422,
-#     measured on 1.9.4), as TEI did before 1.9 made truncation its default: a guardrail scoring
+#     measured on 1.10.1), as TEI did before 1.9 made truncation its default: a guardrail scoring
 #     only an input's first tokens would pass whatever follows them unread. The
 #     gateway also asks for that on every request.
 #   TOKENIZATION_WORKERS=2: TEI starts one tokenizer per CPU core by default,
