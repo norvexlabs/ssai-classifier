@@ -3,6 +3,15 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [2026.12.5]
+
+### Changed
+- Built with Stowage 0.73.1 (was 0.73.0). Only a command that chooses a release checks for a newer
+  one: `status`, `provision`, `secrets` and the other commands on the release you run do not. On
+  Kubernetes, `k8s provision`, `k8s secrets`, `k8s kit` and a `k8s upgrade` that changes the running
+  release refuse another release's `ssai-classifier.sh` and print the line that fetches the
+  installer of the release the cluster runs.
+
 ## [2026.12.4]
 
 ### Changed
