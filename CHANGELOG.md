@@ -6,9 +6,9 @@ This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 ## [2026.12.6]
 
 ### Security
-- The HTTPS front carries BusyBox 1.37.0-r35, which fixes CVE-2026-124747 (its `wget` resuming an
-  FTP download) and CVE-2026-38755 (its shell, on crafted input). The front runs neither on input
-  from outside.
+- Two BusyBox advisories in the HTTPS front, CVE-2026-124747 (its `wget` resuming an FTP download)
+  and CVE-2026-38755 (its shell, on crafted input), are accepted until 2027-01-31: the front runs
+  only Caddy, so neither can be reached. `audit` shows them as accepted, with the reason.
 
 ## [2026.12.5]
 

@@ -30,7 +30,7 @@ signing:
 
 # The gate a release passes before a channel points at it: a fixable high or
 # critical finding in an image refuses the ship.
-audit: { fail_on: high, fixable_only: true }
+audit: { fail_on: high, fixable_only: true, allow: audit-allow.yaml }
 
 images:
   # The shipped image bakes every shipped detector preset (docker/presets/<id>.env) and serves the
