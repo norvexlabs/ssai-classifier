@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses [Calendar Versioning](https://calver.org/) (`YYYY.M.MICRO`).
 
+## [2026.12.6]
+
+### Security
+- The HTTPS front carries BusyBox 1.37.0-r35, which fixes CVE-2026-124747 (its `wget` resuming an
+  FTP download) and CVE-2026-38755 (its shell, on crafted input). The front runs neither on input
+  from outside.
+
 ## [2026.12.5]
 
 ### Changed
